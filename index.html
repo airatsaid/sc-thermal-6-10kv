@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Расчет токов КЗ на шинах ПС/РП/ТП и экранов кабелей 6–10 кВ (v2.3) | by airatsaid</title>
+  <!-- Встроенный SVG Favicon: техническая сетка, молния, шина с разъединителями и сечение кабеля -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1829'/%3E%3Cpath d='M0 16h64M0 32h64M0 48h64M16 0v64M32 0v64M48 0v64' stroke='%231e3a5f' stroke-width='0.9'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%233b82f6' stroke-width='1.4' stroke-dasharray='3.5 2.5'/%3E%3Cpath d='M8 32h15M41 32h15' stroke='%23f59e0b' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M35 11L21 34h11l-3 19 14-23H32l3-19z' fill='%23fbbf24' stroke='%23b45309' stroke-width='1' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='48' r='9.5' fill='%230c1829' stroke='%2338bdf8' stroke-width='2'/%3E%3Ccircle cx='48' cy='48' r='5' fill='none' stroke='%23fbbf24' stroke-width='1.5'/%3E%3C/svg%3E" />
+
+  <style>
+    /* =========================================================================
+       ТЕМЫ ОФОРМЛЕНИЯ (ТЕМНАЯ ЧЕРТЕЖНАЯ ПО УМОЛЧАНИЮ И СВЕТЛАЯ)
+       ========================================================================= */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-input: #ffffff;
+      --bg-input-readonly: #e2e8f0;
+      --border-color: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --ok-border: #a7f3d0;
+      --err-bg: #fef2f2;
+      --err-text: #b91c1c;
+      --err-border: #fecaca;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --warn-border: #fde68a;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --grid-line: rgba(148, 163, 184, 0.18);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html.dark {
+      --bg-page: #080d19;
+      --bg-card: #101726;
+      --bg-subtle: #151f32;
+      --bg-input: #0a101d;
+      --bg-input-readonly: #1e293b;
+      --border-color: #2e3c54;
+      --border-subtle: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-light: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-border: rgba(96, 165, 250, 0.35);
+      --ok-bg: rgba(6, 78, 59, 0.38);
+      --ok-text: #34d399;
+      --ok-border: rgba(52, 211, 153, 0.35);
+      --err-bg: rgba(127, 29, 29, 0.38);
+      --err-text: #f87171;
+      --err-border: rgba(248, 113, 113, 0.35);
+      --warn-bg: rgba(120, 53, 15, 0.38);
+      --warn-text: #fbbf24;
+      --warn-border: rgba(251, 191, 36, 0.35);
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
+      --grid-line: rgba(56, 189, 248, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* =========================================================================
+       ВЕРХНЯЯ АВТОРСКАЯ ПЛАШКА (by airatsaid + ВЕКТОРНЫЙ ФЛАГ США)
+       ========================================================================= */
+    .author-topbar {
+      background: linear-gradient(90deg, #091120 0%, #132342 50%, #091120 100%);
+      color: #e2e8f0;
+      border-bottom: 1px solid #1e3a5f;
+      padding: 6px 16px;
+      font-size: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .author-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 13px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+    }
+
+    .us-flag-svg {
+      width: 21px;
+      height: 14px;
+      border-radius: 2px;
+      display: block;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* =========================================================================
+       ШАПКА ПРИЛОЖЕНИЯ
+       ========================================================================= */
+    .app-header {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .app-logo {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(12, 24, 41, 0.32);
+    }
+
+    .app-title-wrap h1 {
+      margin: 0;
+      font-size: 18.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .app-title-wrap p {
+      margin: 3px 0 0 0;
+      font-size: 12.5px;
+      color: var(--text-light);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       КНОПКИ
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #047857;
+      border-color: #047857;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      border-color: var(--err-border);
+      background: var(--err-bg);
+      color: var(--err-text);
+      padding: 6px 9px;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(0.95);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* =========================================================================
+       СЕКЦИИ (1. ИСТОЧНИК -> 2. ЦЕПОЧКА -> 3. СХЕМА -> 4. ВЕДОМОСТЬ)
+       ========================================================================= */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .info-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       ПОЛЯ ВВОДА И ВЫРАВНИВАНИЕ В ОДИН ГОРИЗОНТАЛЬНЫЙ УРОВЕНЬ
+       ========================================================================= */
+    .source-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .form-control {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    .form-control:disabled,
+    .form-control[readonly] {
+      background: var(--bg-input-readonly);
+      color: var(--text-light);
+      cursor: not-allowed;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .dual-input {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .dual-input > select:first-child {
+      width: 86px;
+      flex-shrink: 0;
+    }
+
+    .dual-input > select:last-child {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* =========================================================================
+       СВОРАЧИВАЕМЫЙ БЛОК СПРАВОЧНЫХ КОНСТАНТ ГОСТ Р 52736-2007
+       ========================================================================= */
+    details.gost-details {
+      margin-top: 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      padding: 10px 14px;
+    }
+
+    details.gost-details summary {
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    details.gost-details summary:hover {
+      color: var(--accent);
+    }
+
+    .gost-note {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .gost-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      align-items: end;
+    }
+
+    /* =========================================================================
+       КАРТОЧКИ УЧАСТКОВ ЦЕПОЧКИ
+       ========================================================================= */
+    .segments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .segment-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 16px;
+      transition: border-color 0.15s ease;
+    }
+
+    .segment-card:hover {
+      border-color: var(--accent);
+    }
+
+    .segment-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .segment-route-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .seg-route-text {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .seg-spec-badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .segment-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Единая линия для всех полей карточки (включая экран) */
+    .segment-main-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.9fr 0.85fr 1.4fr 1.4fr 0.85fr 0.65fr;
+      gap: 10px;
+      align-items: end;
+    }
+
+    @media (max-width: 1180px) {
+      .segment-main-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .segment-main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .screen-disabled-box {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px dashed var(--border-color);
+      background: var(--bg-input-readonly);
+      color: var(--text-light);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .segment-bottom-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 0.85fr 1.1fr;
+      gap: 10px;
+      align-items: end;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-subtle);
+    }
+
+    @media (max-width: 840px) {
+      .segment-bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .selectivity-alert {
+      margin-top: 9px;
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* =========================================================================
+       ОДНОЛИНЕЙНАЯ СХЕМА (SVG) И СВОДНАЯ ВЕДОМОСТЬ
+       ========================================================================= */
+    .criteria-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--text-main);
+      font-size: 12.5px;
+    }
+
+    .diagram-box {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background-color: var(--bg-subtle);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 20px 20px;
+      padding: 14px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+
+    table.results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.results-table th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+      font-size: 11.5px;
+    }
+
+    table.results-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    table.results-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.results-table tbody tr:hover {
+      background: var(--accent-soft);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+
+    .status-err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 1px solid var(--err-border);
+    }
+
+    .status-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .status-neutral {
+      background: var(--bg-subtle);
+      color: var(--text-light);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .export-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .export-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Уведомление */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ АВТОРСКАЯ ПЛАШКА С ВЕКТОРНЫМ ФЛАГОМ США -->
+  <div class="author-topbar">
+    <div class="author-badge">
+      <svg class="us-flag-svg" viewBox="0 0 7410 3900" xmlns="http://www.w3.org/2000/svg" aria-label="US Flag">
+        <rect width="7410" height="3900" fill="#b22234"/>
+        <path d="M0,450H7410m0,600H0m0,600H7410m0,600H0m0,600H7410m0,600H0" stroke="#fff" stroke-width="300"/>
+        <rect width="2964" height="2100" fill="#3c3b6e"/>
+        <g fill="#fff">
+          <g id="s18">
+            <g id="s9">
+              <g id="s5">
+                <g id="s4">
+                  <path id="s" d="M247,90 317.534230,307.082039 132.873218,172.917961H361.126782L176.465770,307.082039z"/>
+                  <use href="#s" y="420"/>
+                  <use href="#s" y="840"/>
+                  <use href="#s" y="1260"/>
+                </g>
+                <use href="#s" y="1680"/>
+              </g>
+              <use href="#s4" x="247" y="210"/>
+            </g>
+            <use href="#s9" x="494"/>
+          </g>
+          <use href="#s18" x="988"/>
+          <use href="#s9" x="1976"/>
+          <use href="#s5" x="2470"/>
+        </g>
+      </svg>
+      <span>by airatsaid</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- ШАПКА ПРИЛОЖЕНИЯ -->
+    <header class="app-header">
+      <div class="brand-group">
+        <!-- Фирменная SVG-иконка приложения: техническая сетка, молния, шина с разъединителями и сечение кабеля -->
+        <svg class="app-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0b172a"/>
+              <stop offset="100%" stop-color="#13294b"/>
+            </linearGradient>
+            <linearGradient id="boltGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="14" fill="url(#bgGrad)"/>
+          <path d="M0 16h64M0 32h64M0 48h64M16 0v64M32 0v64M48 0v64" stroke="#1e3a5f" stroke-width="0.9"/>
+          <circle cx="32" cy="32" r="23" fill="none" stroke="#3b82f6" stroke-width="1.3" stroke-dasharray="3 2.5" opacity="0.8"/>
+          <path d="M7 32h16M41 32h16" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="13" cy="32" r="2" fill="#f59e0b"/>
+          <path d="M13 32v7l-3 5" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <circle cx="51" cy="32" r="2" fill="#f59e0b"/>
+          <path d="M51 32v-7l3-5" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <path d="M35.5 11L20.5 34.5h11l-3 18.5 15-23.5h-11l3-18.5z" fill="url(#boltGrad)" stroke="#b45309" stroke-width="0.9" stroke-linejoin="round"/>
+          <circle cx="48" cy="48" r="9.5" fill="#0b172a" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="48" cy="48" r="6.5" fill="none" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="2 1.2"/>
+          <circle cx="48" cy="48" r="3.2" fill="#38bdf8" opacity="0.85"/>
+        </svg>
+
+        <div class="app-title-wrap">
+          <h1>Расчет токов КЗ на шинах ПС/РП/ТП и экранов кабелей 6–10 кВ <span style="font-size:13px; color:var(--accent); font-weight:700;">v2.3</span></h1>
+          <p>ГОСТ Р 52736-2007 (МЭК 60949) • ГОСТ 28249-93 • Однолинейная схема, Excel и AutoCAD (DXF)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn" id="btn-theme" onclick="toggleTheme()" title="Переключить светлую / темную тему">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label">Светлая тема</span>
+        </button>
+        <button type="button" class="btn" onclick="saveProjectJson()">💾 Сохранить JSON</button>
+        <button type="button" class="btn" onclick="document.getElementById('json-file-input').click()">📂 Загрузить JSON</button>
+        <input type="file" id="json-file-input" accept=".json" style="display:none" onchange="loadProjectJson(event)" />
+        <button type="button" class="btn" onclick="resetToDefault()">↺ Очистить форму</button>
+      </div>
+    </header>
+
+    <!-- =======================================================================
+         БЛОК 1 (ВЕРХНИЙ): ПИТАЮЩИЙ ЦЕНТР (ПС / РП)
+         ======================================================================= -->
+    <section class="section-card" aria-labelledby="sec-source-title">
+      <div class="section-header">
+        <h2 class="section-title" id="sec-source-title">
+          <span class="step-badge">1</span>
+          <span>Питающий центр (ПС / РП)</span>
+        </h2>
+        <div class="info-pill">
+          <span>Сопротивление системы X<sub>c</sub> =</span>
+          <span id="sys-xc-val">—</span>
+          <span>Ом</span>
+        </div>
+      </div>
+
+      <div class="source-grid">
+        <div class="field-group">
+          <label class="field-label" for="srcName">Наименование питающего узла</label>
+          <input type="text" id="srcName" class="form-control" placeholder="Например: ПС-1 / РП-2" value="" oninput="handleSourceInput('name')" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="uAvg">Среднее напряжение U<sub>ср</sub>, кВ</label>
+          <select id="uAvg" class="form-control mono" onchange="handleSourceInput('voltage')">
+            <option value="10.5" selected>10,5 кВ (номинал сети 10 кВ)</option>
+            <option value="6.3">6,3 кВ (номинал сети 6 кВ)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="i3Src">Трехфазный ток I<sup>(3)</sup><sub>кз</sub>, кА</label>
+          <input type="number" id="i3Src" class="form-control mono" step="0.01" min="0.01" placeholder="Например: 10.7" value="" oninput="handleSourceInput('ikz')" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="tSrc">Время откл. защиты на ПС t<sub>откл</sub>, с</label>
+          <input type="number" id="tSrc" class="form-control mono" step="0.05" min="0.01" placeholder="Например: 1.6" value="" oninput="handleSourceInput('time')" />
+        </div>
+      </div>
+
+      <!-- Сворачиваемый блок констант ГОСТ Р 52736-2007 / МЭК 60949 -->
+      <details class="gost-details">
+        <summary>
+          <span>⚙️ Справочные константы ГОСТ Р 52736-2007 / МЭК 60949 (термическая стойкость жил и экранов)</span>
+          <span style="font-size:11px; opacity:0.8;">нажмите для просмотра / настройки</span>
+        </summary>
+        <div class="gost-note">
+          <strong>Методика проверки:</strong> выбор и проверка сечений жил (C<sub>Al</sub>=93 / C<sub>Cu</sub>=143 для СПЭ; C<sub>Al</sub>=92 / C<sub>Cu</sub>=141 для БПИ) и экранов (для СПЭ) выполняются <strong>исключительно по условию термической стойкости при токе КЗ</strong> (S<sub>мин</sub> &le; S<sub>факт</sub>), без учета длительно допустимого тока нагрузки и потерь напряжения. При параллельной прокладке n ниток ток КЗ делится пропорционально числу ниток (I<sub>кз.нитки</sub> = I<sub>кз</sub> / n).
+        </div>
+        <div class="gost-grid">
+          <div class="field-group">
+            <label class="field-label" for="gost-e">Коэф. теплоотвода e</label>
+            <input type="number" id="gost-e" class="form-control mono" step="0.01" value="1.8" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gost-k-factor">Поправочный коэф. K<sub>доп</sub></label>
+            <input type="number" id="gost-k-factor" class="form-control mono" step="0.05" value="1.1" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gost-qi">Нач. темп. Q<sub>i</sub>, °C</label>
+            <input type="number" id="gost-qi" class="form-control mono" step="1" value="80" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gost-qf">Кон. темп. Q<sub>f</sub>, °C</label>
+            <input type="number" id="gost-qf" class="form-control mono" step="5" value="350" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gost-k-cu">K<sub>0</sub> (Медь, А·с<sup>0.5</sup>/мм²)</label>
+            <input type="number" id="gost-k-cu" class="form-control mono" step="1" value="226" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gost-beta-cu">β (Медь, °C)</label>
+            <input type="number" id="gost-beta-cu" class="form-control mono" step="0.5" value="234.5" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gost-k-al">K<sub>0</sub> (Алюм., А·с<sup>0.5</sup>/мм²)</label>
+            <input type="number" id="gost-k-al" class="form-control mono" step="1" value="148" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="gost-beta-al">β (Алюм., °C)</label>
+            <input type="number" id="gost-beta-al" class="form-control mono" step="1" value="228" oninput="recalculateAll()" />
+          </div>
+          <div class="field-group">
+            <button type="button" class="btn btn-sm" style="height:36px;" onclick="resetGostConstants()">По умолчанию</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- =======================================================================
+         БЛОК 2 (СРЕДНИЙ): КОНСТРУКТОР ЦЕПОЧКИ ЛИНИЙ И ТП / РП
+         ======================================================================= -->
+    <section class="section-card" aria-labelledby="sec-chain-title">
+      <div class="section-header">
+        <h2 class="section-title" id="sec-chain-title">
+          <span class="step-badge">2</span>
+          <span>Цепочка кабельных линий и подстанций (ТП / РП)</span>
+        </h2>
+        <button type="button" class="btn btn-primary" onclick="addSegment()">+ Добавить линию и ТП/РП в конец</button>
+      </div>
+
+      <div id="segments-container" class="segments-list"></div>
+    </section>
+
+    <!-- =======================================================================
+         БЛОК 3: ИНТЕРАКТИВНАЯ ОДНОЛИНЕЙНАЯ SVG-СХЕМА СЕТИ 6–10 кВ
+         ======================================================================= -->
+    <section class="section-card" aria-labelledby="sec-schema-title">
+      <div class="section-header">
+        <h2 class="section-title" id="sec-schema-title">
+          <span class="step-badge">3</span>
+          <span>Однолинейная схема сети 6–10 кВ</span>
+        </h2>
+        <div class="legend-row">
+          <span class="legend-item"><span class="dot" style="background:#10b981;"></span> Терм. стойкость: ОК</span>
+          <span class="legend-item"><span class="dot" style="background:#ef4444;"></span> Не проходит сечение</span>
+          <span class="legend-item"><span class="dot" style="background:#f59e0b;"></span> ВН без РЗ / Справ. I<sub>кз</sub> / Ограничение t<sub>откл</sub></span>
+        </div>
+      </div>
+
+      <div class="diagram-box" id="svg-diagram-container"></div>
+    </section>
+
+    <!-- =======================================================================
+         БЛОК 4: СВОДНАЯ ВЕДОМОСТЬ РАСЧЕТОВ И ЭКСПОРТ
+         ======================================================================= -->
+    <section class="section-card" aria-labelledby="sec-results-title">
+      <div class="section-header">
+        <h2 class="section-title" id="sec-results-title">
+          <span class="step-badge">4</span>
+          <span>Сводная ведомость расчетов токов КЗ и проверки термической стойкости</span>
+        </h2>
+      </div>
+
+      <!-- Явное указание критерия проверки сечений -->
+      <div class="criteria-banner">
+        <span>ℹ️</span>
+        <div>
+          <strong>Критерий проверки сечений (S<sub>мин</sub> / S<sub>факт</sub>):</strong>
+          проверка жилы и экрана выполняется <u>исключительно по условию термической стойкости при токе КЗ</u> в начале участка (ГОСТ Р 52736-2007 / МЭК 60949), без учета длительно допустимого тока нагрузки и потерь напряжения.
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="results-table" id="results-table">
+          <thead>
+            <tr>
+              <th>Участок</th>
+              <th>Кабель (марка, сечение, n, L)</th>
+              <th>R / X участка, Ом</th>
+              <th>I<sup>(3)</sup><sub>кз</sub> / I<sup>(2)</sup><sub>кз</sub> нач., кА</th>
+              <th>I<sup>(3)</sup><sub>кз</sub> / I<sup>(2)</sup><sub>кз</sub> кон., кА</th>
+              <th>Расч. t<sub>эфф</sub>, с</th>
+              <th>Терм. стойкость жилы (S<sub>мин</sub> / S<sub>факт</sub>)</th>
+              <th>Терм. стойкость экрана ГОСТ Р 52736 (S<sub>мин</sub> / S<sub>факт</sub>)</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="export-toolbar">
+        <div style="font-size:12px; color:var(--text-light);">
+          Если время срабатывания защиты нижестоящего узла превышает время вышестоящего, принимается меньшее время t<sub>эфф</sub> = min(t<sub>вышест.</sub>, t<sub>узла</sub>).
+        </div>
+        <div class="export-buttons">
+          <button type="button" class="btn btn-success" onclick="exportToExcel()">📊 Экспорт в Excel (.xls)</button>
+          <button type="button" class="btn btn-primary" onclick="exportToDxf()">📐 Схема в AutoCAD (.dxf)</button>
+          <button type="button" class="btn" onclick="copyTableToClipboard()">📋 Копировать таблицу</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // СПРАВОЧНИКИ УДЕЛЬНЫХ СОПРОТИВЛЕНИЙ R0, X0 (Ом/км) И ТЕРМИЧЕСКИХ КОЭФФИЦИЕНТОВ
+    // =========================================================================
+    const STANDARD_CORE_SECTIONS = [50, 70, 95, 120, 150, 185, 240, 300, 400, 500];
+    const STANDARD_SCREEN_SECTIONS = [16, 25, 35, 50, 70, 95, 120];
+
+    const CABLE_TYPES = {
+      xlpe_1core: {
+        label: 'СПЭ с экраном (АПвПг, АПвПуг, ПвПг — одножильные 3×1×S)',
+        shortLabel: 'СПЭ 3×1×S (с экраном)',
+        hasScreen: true,
+        isSingleCore: true,
+        defaultMarkAl: 'АПвПг',
+        defaultMarkCu: 'ПвПг',
+        cCore: { al: 93, cu: 143 },
+        r0: {
+          al: { 50: 0.641, 70: 0.443, 95: 0.320, 120: 0.253, 150: 0.206, 185: 0.164, 240: 0.125, 300: 0.100, 400: 0.0778, 500: 0.0605 },
+          cu: { 50: 0.387, 70: 0.268, 95: 0.193, 120: 0.153, 150: 0.124, 185: 0.0991, 240: 0.0754, 300: 0.0601, 400: 0.0470, 500: 0.0366 }
+        },
+        x0: { 50: 0.122, 70: 0.116, 95: 0.111, 120: 0.108, 150: 0.105, 185: 0.103, 240: 0.100, 300: 0.098, 400: 0.095, 500: 0.093 }
+      },
+      xlpe_3core: {
+        label: 'СПЭ с экраном (АПвПг, ПвПг — трехжильные 3×S)',
+        shortLabel: 'СПЭ 3×S (с экраном)',
+        hasScreen: true,
+        isSingleCore: false,
+        defaultMarkAl: 'АПвПг',
+        defaultMarkCu: 'ПвПг',
+        cCore: { al: 93, cu: 143 },
+        r0: {
+          al: { 50: 0.641, 70: 0.443, 95: 0.320, 120: 0.253, 150: 0.206, 185: 0.164, 240: 0.125, 300: 0.100, 400: 0.0778, 500: 0.0605 },
+          cu: { 50: 0.387, 70: 0.268, 95: 0.193, 120: 0.153, 150: 0.124, 185: 0.0991, 240: 0.0754, 300: 0.0601, 400: 0.0470, 500: 0.0366 }
+        },
+        x0: { 50: 0.104, 70: 0.099, 95: 0.095, 120: 0.092, 150: 0.089, 185: 0.087, 240: 0.084, 300: 0.082, 400: 0.080, 500: 0.078 }
+      },
+      pilc_3core: {
+        label: 'БПИ без экрана (ААБл, АСБл, ААШв, СБл — трехжильные 3×S)',
+        shortLabel: 'БПИ 3×S (без экрана)',
+        hasScreen: false,
+        isSingleCore: false,
+        defaultMarkAl: 'АСБ',
+        defaultMarkCu: 'СБл',
+        cCore: { al: 92, cu: 141 },
+        r0: {
+          al: { 50: 0.620, 70: 0.443, 95: 0.320, 120: 0.253, 150: 0.206, 185: 0.164, 240: 0.125, 300: 0.100, 400: 0.078, 500: 0.061 },
+          cu: { 50: 0.387, 70: 0.268, 95: 0.193, 120: 0.153, 150: 0.124, 185: 0.0991, 240: 0.0754, 300: 0.0601, 400: 0.047, 500: 0.0366 }
+        },
+        x0: { 50: 0.096, 70: 0.091, 95: 0.087, 120: 0.084, 150: 0.082, 185: 0.080, 240: 0.078, 300: 0.076, 400: 0.074, 500: 0.073 }
+      }
+    };
+
+    const DEFAULT_GOST = {
+      e: 1.8,
+      kFactor: 1.1,
+      qi: 80,
+      qf: 350,
+      kCu: 226,
+      betaCu: 234.5,
+      kAl: 148,
+      betaAl: 228
+    };
+
+    function createSegmentObj() {
+      return {
+        id: 'seg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        toName: '',
+        cableType: 'xlpe_1core',
+        mark: 'АПвПг',
+        coreMat: 'al',
+        coreSec: 150,
+        scrMat: 'cu',
+        scrSec: 35,
+        length: '',
+        parallel: 1,
+        hasRelay: true,
+        tripTime: '',
+        overrideIkz: ''
+      };
+    }
+
+    function createInitialState() {
+      return {
+        theme: 'dark',
+        source: {
+          name: '',
+          voltage: 10.5,
+          ikz: '',
+          tripTime: ''
+        },
+        gost: { ...DEFAULT_GOST },
+        segments: [createSegmentObj()]
+      };
+    }
+
+    let state = createInitialState();
+    let computedNodes = [];
+    let computedRows = [];
+    let toastTimer = null;
+
+    // =========================================================================
+    // ИНИЦИАЛИЗАЦИЯ И УПРАВЛЕНИЕ ТЕМОЙ
+    // =========================================================================
+    window.onload = function () {
+      applyTheme(state.theme);
+      syncSourceAndGostInputs();
+      renderAllSegmentCards();
+      recalculateAll();
+    };
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(state.theme);
+      renderSvgDiagram();
+    }
+
+    function applyTheme(theme) {
+      const htmlEl = document.documentElement;
+      const iconEl = document.getElementById('theme-icon');
+      const labelEl = document.getElementById('theme-label');
+      if (theme === 'dark') {
+        htmlEl.classList.add('dark');
+        iconEl.textContent = '☀️';
+        labelEl.textContent = 'Светлая тема';
+      } else {
+        htmlEl.classList.remove('dark');
+        iconEl.textContent = '🌙';
+        labelEl.textContent = 'Темная тема';
+      }
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    // =========================================================================
+    // РАБОТА С ИСХОДНЫМИ ДАННЫМИ ИСТОЧНИКА И КОНСТАНТАМИ ГОСТ
+    // =========================================================================
+    function syncSourceAndGostInputs() {
+      document.getElementById('srcName').value = state.source.name;
+      const uVal = String(state.source.voltage) === '6.3' ? '6.3' : '10.5';
+      state.source.voltage = parseFloat(uVal);
+      document.getElementById('uAvg').value = uVal;
+      document.getElementById('i3Src').value = state.source.ikz;
+      document.getElementById('tSrc').value = state.source.tripTime;
+
+      document.getElementById('gost-e').value = state.gost.e;
+      document.getElementById('gost-k-factor').value = state.gost.kFactor;
+      document.getElementById('gost-qi').value = state.gost.qi;
+      document.getElementById('gost-qf').value = state.gost.qf;
+      document.getElementById('gost-k-cu').value = state.gost.kCu;
+      document.getElementById('gost-beta-cu').value = state.gost.betaCu;
+      document.getElementById('gost-k-al').value = state.gost.kAl;
+      document.getElementById('gost-beta-al').value = state.gost.betaAl;
+    }
+
+    function handleSourceInput(field) {
+      const rawVoltage = parseFloat(document.getElementById('uAvg').value);
+      state.source.voltage = (!isNaN(rawVoltage) && rawVoltage > 0) ? rawVoltage : 10.5;
+      state.source.name = document.getElementById('srcName').value;
+
+      const rawTime = document.getElementById('tSrc').value;
+      if (rawTime === '') {
+        state.source.tripTime = '';
+      } else {
+        const tVal = parseFloat(rawTime);
+        state.source.tripTime = (!isNaN(tVal) && tVal > 0) ? tVal : '';
+      }
+
+      if (field === 'ikz') {
+        const rawIkz = document.getElementById('i3Src').value;
+        if (rawIkz === '') {
+          state.source.ikz = '';
+        } else {
+          const ikz = parseFloat(rawIkz);
+          state.source.ikz = (!isNaN(ikz) && ikz > 0) ? ikz : '';
+        }
+      }
+
+      recalculateAll();
+    }
+
+    function resetGostConstants() {
+      state.gost = { ...DEFAULT_GOST };
+      syncSourceAndGostInputs();
+      recalculateAll();
+      showToast('Константы ГОСТ Р 52736-2007 восстановлены');
+    }
+
+    // =========================================================================
+    // УПРАВЛЕНИЕ ЦЕПОЧКОЙ УЧАСТКОВ (ДОБАВЛЕНИЕ, ВСТАВКА, СОРТИРОВКА, УДАЛЕНИЕ)
+    // =========================================================================
+    function addSegment() {
+      state.segments.push(createSegmentObj());
+      renderAllSegmentCards();
+      recalculateAll();
+    }
+
+    function insertSegmentAfter(idx) {
+      state.segments.splice(idx + 1, 0, createSegmentObj());
+      renderAllSegmentCards();
+      recalculateAll();
+    }
+
+    function moveSegment(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= state.segments.length) return;
+      const temp = state.segments[idx];
+      state.segments[idx] = state.segments[targetIdx];
+      state.segments[targetIdx] = temp;
+      renderAllSegmentCards();
+      recalculateAll();
+    }
+
+    function deleteSegment(idx) {
+      state.segments.splice(idx, 1);
+      renderAllSegmentCards();
+      recalculateAll();
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА КАРТОЧЕК УЧАСТКОВ И ТОЧЕЧНОЕ ОБНОВЛЕНИЕ БЕЗ ПОТЕРИ ФОКУСА
+    // =========================================================================
+    function renderAllSegmentCards() {
+      const container = document.getElementById('segments-container');
+      container.innerHTML = '';
+
+      if (state.segments.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:24px; color:var(--text-light); border:1px dashed var(--border-color); border-radius:12px;">
+            Цепочка пуста. Нажмите «+ Добавить линию и ТП/РП в конец», чтобы добавить участок.
+          </div>
+        `;
+        return;
+      }
+
+      state.segments.forEach((seg, idx) => {
+        const typeCfg = CABLE_TYPES[seg.cableType] || CABLE_TYPES.xlpe_1core;
+        const card = document.createElement('div');
+        card.className = 'segment-card';
+        card.id = `card_${seg.id}`;
+
+        const coreOptionsHtml = STANDARD_CORE_SECTIONS.map(s =>
+          `<option value="${s}" ${Number(seg.coreSec) === s ? 'selected' : ''}>${s} мм²</option>`
+        ).join('');
+
+        const scrOptionsHtml = STANDARD_SCREEN_SECTIONS.map(s =>
+          `<option value="${s}" ${Number(seg.scrSec) === s ? 'selected' : ''}>${s} мм²</option>`
+        ).join('');
+
+        const screenBlockHtml = typeCfg.hasScreen
+          ? `
+            <div class="dual-input">
+              <select class="form-control" onchange="onSegmentStructuralChange(${idx}, 'scrMat', this.value)">
+                <option value="cu" ${seg.scrMat === 'cu' ? 'selected' : ''}>Медь</option>
+                <option value="al" ${seg.scrMat === 'al' ? 'selected' : ''}>Алюм.</option>
+              </select>
+              <select class="form-control mono" onchange="onSegmentStructuralChange(${idx}, 'scrSec', Number(this.value))">
+                ${scrOptionsHtml}
+              </select>
+            </div>
+          `
+          : `<div class="screen-disabled-box" title="Кабель с бумажной пропитанной изоляцией не имеет медного/алюминиевого экрана">🚫 Без экрана</div>`;
+
+        card.innerHTML = `
+          <div class="segment-top">
+            <div class="segment-route-wrap">
+              <span class="seg-num">${idx + 1}</span>
+              <span class="seg-route-text" id="route_lbl_${seg.id}"></span>
+              <span class="seg-spec-badge" id="spec_lbl_${seg.id}"></span>
+            </div>
+            <div class="segment-controls">
+              <button type="button" class="btn btn-sm" onclick="insertSegmentAfter(${idx})" title="Вставить узел после этого участка">+ Вставить узел</button>
+              <button type="button" class="btn btn-sm" onclick="moveSegment(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Переместить выше">↑</button>
+              <button type="button" class="btn btn-sm" onclick="moveSegment(${idx}, 1)" ${idx === state.segments.length - 1 ? 'disabled' : ''} title="Переместить ниже">↓</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteSegment(${idx})" title="Удалить участок">✕</button>
+            </div>
+          </div>
+
+          <div class="segment-main-grid">
+            <div class="field-group">
+              <label class="field-label" for="inp_name_${seg.id}">Конечный узел (ТП / РП)</label>
+              <input type="text" id="inp_name_${seg.id}" class="form-control" placeholder="Например: ТП-${idx + 1}" value="${escapeHtml(seg.toName)}"
+                oninput="onSegmentLiveInput(${idx}, 'toName', this.value)" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="inp_type_${seg.id}">Тип изоляции и конструкция</label>
+              <select id="inp_type_${seg.id}" class="form-control" onchange="onSegmentStructuralChange(${idx}, 'cableType', this.value)">
+                <option value="xlpe_1core" ${seg.cableType === 'xlpe_1core' ? 'selected' : ''}>${CABLE_TYPES.xlpe_1core.label}</option>
+                <option value="xlpe_3core" ${seg.cableType === 'xlpe_3core' ? 'selected' : ''}>${CABLE_TYPES.xlpe_3core.label}</option>
+                <option value="pilc_3core" ${seg.cableType === 'pilc_3core' ? 'selected' : ''}>${CABLE_TYPES.pilc_3core.label}</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="inp_mark_${seg.id}">Марка</label>
+              <input type="text" id="inp_mark_${seg.id}" class="form-control" placeholder="Марка" value="${escapeHtml(seg.mark)}"
+                oninput="onSegmentLiveInput(${idx}, 'mark', this.value)" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Жила (металл / сечение)</label>
+              <div class="dual-input">
+                <select class="form-control" onchange="onSegmentStructuralChange(${idx}, 'coreMat', this.value)">
+                  <option value="al" ${seg.coreMat === 'al' ? 'selected' : ''}>Алюм.</option>
+                  <option value="cu" ${seg.coreMat === 'cu' ? 'selected' : ''}>Медь</option>
+                </select>
+                <select class="form-control mono" onchange="onSegmentStructuralChange(${idx}, 'coreSec', Number(this.value))">
+                  ${coreOptionsHtml}
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Экран (металл / сечение)</label>
+              ${screenBlockHtml}
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="inp_len_${seg.id}">Длина L, м</label>
+              <input type="number" id="inp_len_${seg.id}" class="form-control mono" min="1" step="1" placeholder="Например: 500"
+                value="${seg.length !== '' && seg.length !== null ? seg.length : ''}"
+                oninput="onSegmentLiveInput(${idx}, 'length', this.value)" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="inp_par_${seg.id}">Ниток (n)</label>
+              <select id="inp_par_${seg.id}" class="form-control mono" onchange="onSegmentStructuralChange(${idx}, 'parallel', Number(this.value))">
+                ${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(seg.parallel) === n ? 'selected' : ''}>${n}×</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="segment-bottom-grid">
+            <div class="field-group">
+              <label class="field-label" for="inp_relay_${seg.id}">Коммутационный аппарат на узле</label>
+              <select id="inp_relay_${seg.id}" class="form-control" onchange="onSegmentStructuralChange(${idx}, 'hasRelay', this.value === 'true')">
+                <option value="true" ${seg.hasRelay ? 'selected' : ''}>Выключатель с РЗ (собственная защита)</option>
+                <option value="false" ${!seg.hasRelay ? 'selected' : ''}>Выкл. нагрузки (без РЗ — время от вышест. узла)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="inp_time_${seg.id}" id="lbl_time_${seg.id}">Время откл. t<sub>откл</sub>, с</label>
+              <input type="number" id="inp_time_${seg.id}" class="form-control mono" step="0.05" min="0.01" placeholder="Например: 1.2"
+                value="${seg.tripTime !== '' && seg.tripTime !== null ? seg.tripTime : ''}" ${!seg.hasRelay ? 'disabled' : ''}
+                oninput="onSegmentLiveInput(${idx}, 'tripTime', this.value)" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="inp_ov_${seg.id}">Справочный I<sup>(3)</sup><sub>кз</sub> узла (опц.), кА</label>
+              <input type="number" id="inp_ov_${seg.id}" class="form-control mono" step="0.01" min="0.01" placeholder="авторасчет"
+                value="${seg.overrideIkz !== '' && seg.overrideIkz !== null ? seg.overrideIkz : ''}"
+                oninput="onSegmentLiveInput(${idx}, 'overrideIkz', this.value)" />
+            </div>
+          </div>
+
+          <div id="warn_box_${seg.id}" class="selectivity-alert" style="display:none;"></div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // Непрерывный ввод без пересоздания DOM-карточек (фокус остается в активном поле)
+    function onSegmentLiveInput(idx, field, rawVal) {
+      const seg = state.segments[idx];
+      if (!seg) return;
+
+      if (field === 'toName' || field === 'mark') {
+        seg[field] = rawVal;
+      } else if (field === 'length') {
+        if (rawVal === '') {
+          seg.length = '';
+        } else {
+          const num = parseFloat(rawVal);
+          seg.length = (!isNaN(num) && num >= 0) ? num : '';
+        }
+      } else if (field === 'tripTime') {
+        if (rawVal === '') {
+          seg.tripTime = '';
+        } else {
+          const num = parseFloat(rawVal);
+          seg.tripTime = (!isNaN(num) && num > 0) ? num : '';
+        }
+      } else if (field === 'overrideIkz') {
+        if (rawVal === '' || rawVal === null) {
+          seg.overrideIkz = '';
+        } else {
+          const num = parseFloat(rawVal);
+          seg.overrideIkz = (!isNaN(num) && num > 0) ? num : '';
+        }
+      }
+
+      recalculateAll();
+    }
+
+    // Структурные изменения (смена типа кабеля, металла, сечения, аппарата)
+    function onSegmentStructuralChange(idx, field, val) {
+      const seg = state.segments[idx];
+      if (!seg) return;
+
+      const prevCfg = CABLE_TYPES[seg.cableType] || CABLE_TYPES.xlpe_1core;
+      seg[field] = val;
+      const newCfg = CABLE_TYPES[seg.cableType] || CABLE_TYPES.xlpe_1core;
+
+      if (field === 'cableType' || field === 'coreMat') {
+        const expectedPrevMark = seg.coreMat === 'al' ? prevCfg.defaultMarkAl : prevCfg.defaultMarkCu;
+        const oldMat = field === 'coreMat' ? (val === 'al' ? 'cu' : 'al') : seg.coreMat;
+        const expectedOldMatMark = oldMat === 'al' ? prevCfg.defaultMarkAl : prevCfg.defaultMarkCu;
+
+        if (!seg.mark || seg.mark === expectedPrevMark || seg.mark === expectedOldMatMark) {
+          seg.mark = seg.coreMat === 'al' ? newCfg.defaultMarkAl : newCfg.defaultMarkCu;
+        }
+      }
+
+      renderAllSegmentCards();
+      recalculateAll();
+    }
+
+    // =========================================================================
+    // ЯДРО ИНЖЕНЕРНЫХ РАСЧЕТОВ (ГОСТ 28249-93 И ГОСТ Р 52736-2007 / МЭК 60949)
+    // =========================================================================
+    function readGostParams() {
+      const parseNum = (id, def) => {
+        const v = parseFloat(document.getElementById(id).value);
+        return (!isNaN(v) && v > 0) ? v : def;
+      };
+      return {
+        e: parseNum('gost-e', DEFAULT_GOST.e),
+        kFactor: parseNum('gost-k-factor', DEFAULT_GOST.kFactor),
+        qi: parseNum('gost-qi', DEFAULT_GOST.qi),
+        qf: parseNum('gost-qf', DEFAULT_GOST.qf),
+        kCu: parseNum('gost-k-cu', DEFAULT_GOST.kCu),
+        betaCu: parseNum('gost-beta-cu', DEFAULT_GOST.betaCu),
+        kAl: parseNum('gost-k-al', DEFAULT_GOST.kAl),
+        betaAl: parseNum('gost-beta-al', DEFAULT_GOST.betaAl)
+      };
+    }
+
+    // Минимальное термически стойкое сечение экрана по ГОСТ Р 52736-2007 / МЭК 60949
+    function calcMinScreenSection(ikzLineKa, timeSec, scrMat, gost) {
+      const k = scrMat === 'cu' ? gost.kCu : gost.kAl;
+      const beta = scrMat === 'cu' ? gost.betaCu : gost.betaAl;
+      const logArg = (gost.qf + beta) / (gost.qi + beta);
+      if (logArg <= 1 || gost.e <= 0 || k <= 0 || gost.kFactor <= 0) return 0;
+
+      const denominator = gost.e * gost.kFactor * k * Math.sqrt(Math.log(logArg));
+      const ikzAmps = ikzLineKa * 1000;
+      return (ikzAmps * Math.sqrt(timeSec)) / denominator;
+    }
+
+    function recalculateAll() {
+      const gost = readGostParams();
+      const rawU = parseFloat(state.source.voltage);
+      const u = (!isNaN(rawU) && rawU > 0) ? rawU : 10.5;
+      const uDisplay = (!isNaN(rawU) && rawU > 0) ? `${rawU} кВ` : '10.5 кВ';
+
+      const rawSrcIkz = parseFloat(state.source.ikz);
+      const hasSrcIkz = !isNaN(rawSrcIkz) && rawSrcIkz > 0;
+      const srcIkz3 = hasSrcIkz ? rawSrcIkz : null;
+      const srcIkz2 = hasSrcIkz ? srcIkz3 * (Math.sqrt(3) / 2) : null;
+      const xcSys = hasSrcIkz ? u / (Math.sqrt(3) * srcIkz3) : null;
+
+      document.getElementById('sys-xc-val').textContent = xcSys !== null ? xcSys.toFixed(4) : '—';
+
+      const rawSrcTime = parseFloat(state.source.tripTime);
+      const hasSrcTime = !isNaN(rawSrcTime) && rawSrcTime > 0;
+
+      let rSum = 0;
+      let xSum = xcSys !== null ? xcSys : 0;
+      let prevNodeName = (state.source.name || '').trim() || 'Питающий центр';
+      let prevIkz3 = srcIkz3;
+      let prevIkz2 = srcIkz2;
+      let prevEffectiveTime = hasSrcTime ? rawSrcTime : null;
+
+      computedNodes = [
+        {
+          isSource: true,
+          voltageLabel: uDisplay,
+          name: prevNodeName,
+          ikz3: srcIkz3,
+          ikz2: srcIkz2,
+          zTotal: xcSys,
+          tripTime: prevEffectiveTime,
+          hasRelay: true,
+          isOverridden: false,
+          cappedByUpstream: false,
+          canCheckThermal: true,
+          allOk: true
+        }
+      ];
+
+      computedRows = [];
+
+      state.segments.forEach((seg, idx) => {
+        const typeCfg = CABLE_TYPES[seg.cableType] || CABLE_TYPES.xlpe_1core;
+        const r0 = typeCfg.r0[seg.coreMat][seg.coreSec] || 0.206;
+        const x0 = typeCfg.x0[seg.coreSec] || 0.105;
+        const cCore = typeCfg.cCore[seg.coreMat] || 93;
+
+        const hasLength = seg.length !== '' && seg.length !== null && !isNaN(Number(seg.length)) && Number(seg.length) > 0;
+        const lenMeters = hasLength ? Number(seg.length) : 0;
+        const lenKm = lenMeters / 1000;
+        const parallel = Math.max(1, Number(seg.parallel) || 1);
+
+        const rSeg = hasLength ? (r0 * lenKm) / parallel : null;
+        const xSeg = hasLength ? (x0 * lenKm) / parallel : null;
+
+        let zTotal = null;
+        let ikz3End = null;
+        let ikz2End = null;
+        let isOverridden = false;
+
+        const hasOverride = seg.overrideIkz !== '' && seg.overrideIkz !== null && !isNaN(Number(seg.overrideIkz)) && Number(seg.overrideIkz) > 0;
+
+        if (hasOverride) {
+          ikz3End = Number(seg.overrideIkz);
+          ikz2End = ikz3End * (Math.sqrt(3) / 2);
+          zTotal = u / (Math.sqrt(3) * ikz3End);
+          rSum = 0;
+          xSum = zTotal;
+          isOverridden = true;
+        } else if (prevIkz3 !== null && hasLength) {
+          rSum += rSeg;
+          xSum += xSeg;
+          zTotal = Math.sqrt(rSum * rSum + xSum * xSum);
+          ikz3End = u / (Math.sqrt(3) * zTotal);
+          ikz2End = ikz3End * (Math.sqrt(3) / 2);
+        }
+
+        // Логика времени отключения защиты и селективности
+        let effectiveTime = null;
+        let inherited = false;
+        let cappedByUpstream = false;
+        const rawOwnTime = parseFloat(seg.tripTime);
+        const hasOwnTime = !isNaN(rawOwnTime) && rawOwnTime > 0;
+
+        if (!seg.hasRelay) {
+          effectiveTime = prevEffectiveTime;
+          inherited = true;
+        } else if (hasOwnTime) {
+          if (prevEffectiveTime !== null && rawOwnTime > prevEffectiveTime + 1e-6) {
+            effectiveTime = prevEffectiveTime;
+            cappedByUpstream = true;
+          } else {
+            effectiveTime = rawOwnTime;
+          }
+        }
+
+        // Проверка термической стойкости жилы и экрана по току КЗ В НАЧАЛЕ участка (с учетом деления на n ниток)
+        const canCheckThermal = prevIkz3 !== null && effectiveTime !== null;
+        const ikzPerLine = canCheckThermal ? (prevIkz3 / parallel) : null;
+        const sCoreMin = canCheckThermal ? (ikzPerLine * 1000 * Math.sqrt(effectiveTime)) / cCore : null;
+        const sCoreFact = Number(seg.coreSec);
+        const coreOk = canCheckThermal ? (sCoreFact >= sCoreMin - 1e-6) : true;
+
+        let screenRes = {
+          hasScreen: typeCfg.hasScreen,
+          min: null,
+          fact: Number(seg.scrSec),
+          ok: true
+        };
+
+        if (typeCfg.hasScreen && canCheckThermal) {
+          const sScrMin = calcMinScreenSection(ikzPerLine, effectiveTime, seg.scrMat, gost);
+          screenRes.min = sScrMin;
+          screenRes.ok = screenRes.fact >= sScrMin - 1e-6;
+        }
+
+        const allOk = canCheckThermal ? (coreOk && screenRes.ok) : true;
+        const toName = (seg.toName || '').trim() || `Узел-${idx + 1}`;
+        const markStr = (seg.mark || '').trim() || (seg.coreMat === 'al' ? typeCfg.defaultMarkAl : typeCfg.defaultMarkCu);
+
+        const cableFormat = typeCfg.isSingleCore
+          ? `3×1×${seg.coreSec}${typeCfg.hasScreen ? '/' + seg.scrSec : ''}`
+          : `3×${seg.coreSec}${typeCfg.hasScreen ? '/' + seg.scrSec : ''}`;
+
+        const lenDisplay = hasLength ? `L = ${lenMeters} м` : 'L не задана';
+        const cableSummary = `${markStr} ${cableFormat}${parallel > 1 ? ` (${parallel} нит.)` : ''}, ${lenDisplay}`;
+
+        // Точечное обновление заголовков и бейджей внутри карточки без пересоздания input-элементов
+        const routeLbl = document.getElementById(`route_lbl_${seg.id}`);
+        if (routeLbl) routeLbl.textContent = `${prevNodeName} → ${toName}`;
+
+        const specLbl = document.getElementById(`spec_lbl_${seg.id}`);
+        if (specLbl) {
+          specLbl.textContent = `Справочник: R₀=${r0.toFixed(3)}, X₀=${x0.toFixed(3)} Ом/км • Cж=${cCore}${typeCfg.hasScreen ? '' : ' • Без экрана'}`;
+        }
+
+        const timeInputEl = document.getElementById(`inp_time_${seg.id}`);
+        const timeLblEl = document.getElementById(`lbl_time_${seg.id}`);
+        if (timeInputEl && timeLblEl) {
+          if (!seg.hasRelay) {
+            timeInputEl.value = effectiveTime !== null ? effectiveTime.toFixed(2) : '';
+            timeLblEl.innerHTML = `Время t<sub>откл</sub> (насл. от ${escapeHtml(prevNodeName)}), с`;
+          } else {
+            timeLblEl.innerHTML = `Время откл. t<sub>откл</sub>, с`;
+          }
+        }
+
+        const warnBox = document.getElementById(`warn_box_${seg.id}`);
+        if (warnBox) {
+          if (cappedByUpstream && prevEffectiveTime !== null) {
+            warnBox.style.display = 'flex';
+            warnBox.innerHTML = `⚠️ Нарушение селективности: время узла (${rawOwnTime.toFixed(2)} с) больше вышестоящего (${prevEffectiveTime.toFixed(2)} с) — при КЗ быстрее сработает защита «${escapeHtml(prevNodeName)}». Для проверки кабеля принято t<sub>эфф</sub> = ${effectiveTime.toFixed(2)} с.`;
+          } else {
+            warnBox.style.display = 'none';
+          }
+        }
+
+        computedRows.push({
+          index: idx + 1,
+          fromName: prevNodeName,
+          toName,
+          cableMark: markStr,
+          cableFormat,
+          cableSummary,
+          hasLength,
+          length: lenMeters,
+          parallel,
+          r0,
+          x0,
+          rSeg,
+          xSeg,
+          zTotal,
+          ikz3Start: prevIkz3,
+          ikz2Start: prevIkz2,
+          ikz3End,
+          ikz2End,
+          hasRelay: seg.hasRelay,
+          inherited,
+          cappedByUpstream,
+          ownTime: hasOwnTime ? rawOwnTime : null,
+          tripTime: effectiveTime,
+          isOverridden,
+          canCheckThermal,
+          core: { min: sCoreMin, fact: sCoreFact, ok: coreOk, mat: seg.coreMat },
+          screen: screenRes,
+          allOk
+        });
+
+        computedNodes.push({
+          isSource: false,
+          voltageLabel: uDisplay,
+          name: toName,
+          ikz3: ikz3End,
+          ikz2: ikz2End,
+          zTotal,
+          tripTime: effectiveTime,
+          hasRelay: seg.hasRelay,
+          isOverridden,
+          cappedByUpstream,
+          canCheckThermal,
+          allOk
+        });
+
+        prevNodeName = toName;
+        prevIkz3 = ikz3End;
+        prevIkz2 = ikz2End;
+        prevEffectiveTime = effectiveTime;
+      });
+
+      renderResultsTable();
+      renderSvgDiagram();
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА СВОДНОЙ ТАБЛИЦЫ РЕЗУЛЬТАТОВ
+    // =========================================================================
+    function renderResultsTable() {
+      const tbody = document.getElementById('results-tbody');
+      if (computedRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px; color:var(--text-light);">Добавьте хотя бы один кабельный участок для отображения ведомости.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = computedRows.map(r => {
+        const coreBadge = !r.canCheckThermal
+          ? `<span class="status-badge status-neutral">Ожидание ввода</span>`
+          : (r.core.ok
+              ? `<span class="status-badge status-ok">✓ ${r.core.min.toFixed(1)} / ${r.core.fact} мм²</span>`
+              : `<span class="status-badge status-err">✕ ${r.core.min.toFixed(1)} / ${r.core.fact} мм²</span>`);
+
+        const screenBadge = !r.screen.hasScreen
+          ? `<span class="status-badge status-neutral">Без экрана (БПИ)</span>`
+          : (!r.canCheckThermal
+              ? `<span class="status-badge status-neutral">Ожидание ввода</span>`
+              : (r.screen.ok
+                  ? `<span class="status-badge status-ok">✓ ${r.screen.min.toFixed(1)} / ${r.screen.fact} мм²</span>`
+                  : `<span class="status-badge status-err">✕ ${r.screen.min.toFixed(1)} / ${r.screen.fact} мм²</span>`));
+
+        const timeNote = r.inherited
+          ? `<span class="status-badge status-warn" title="Выключатель нагрузки: время унаследовано от вышестоящего узла">ВН (насл.)</span>`
+          : (r.cappedByUpstream
+              ? `<span class="status-badge status-warn" title="Ограничено вышестоящей защитой">огр. вышест.</span>`
+              : '');
+
+        const endNote = r.isOverridden
+          ? `<span class="status-badge status-warn" title="Задано справочное значение для узла">справ.</span>`
+          : '';
+
+        const rxText = (r.rSeg !== null && r.xSeg !== null)
+          ? `${r.rSeg.toFixed(3)} / ${r.xSeg.toFixed(3)}`
+          : '—';
+
+        const ikzStartText = (r.ikz3Start !== null && r.ikz2Start !== null)
+          ? `${r.ikz3Start.toFixed(2)} / ${r.ikz2Start.toFixed(2)}`
+          : '—';
+
+        const ikzEndText = (r.ikz3End !== null && r.ikz2End !== null)
+          ? `${r.ikz3End.toFixed(2)} / ${r.ikz2End.toFixed(2)}`
+          : '—';
+
+        const timeText = r.tripTime !== null ? `${r.tripTime.toFixed(2)} с` : '—';
+        const lenLabel = r.hasLength ? `L = ${r.length} м` : 'L не задана';
+
+        return `
+          <tr>
+            <td><strong>${r.index}. ${escapeHtml(r.fromName)} → ${escapeHtml(r.toName)}</strong></td>
+            <td>
+              <div><strong>${escapeHtml(r.cableMark)} ${escapeHtml(r.cableFormat)}</strong>${r.parallel > 1 ? ` (${r.parallel} нит.)` : ''}</div>
+              <div style="font-size:11px; color:var(--text-light);">${lenLabel} • R₀=${r.r0.toFixed(3)}, X₀=${r.x0.toFixed(3)} Ом/км</div>
+            </td>
+            <td class="mono">${rxText}</td>
+            <td class="mono">${ikzStartText}</td>
+            <td class="mono" style="color:var(--accent);">${ikzEndText} ${endNote}</td>
+            <td class="mono">${timeText} ${timeNote}</td>
+            <td>${coreBadge}</td>
+            <td>${screenBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // ОТРИСОВКА ИНТЕРАКТИВНОЙ ОДНОЛИНЕЙНОЙ СХЕМЫ (SVG)
+    // =========================================================================
+    function renderSvgDiagram() {
+      const container = document.getElementById('svg-diagram-container');
+      const isDark = state.theme === 'dark';
+
+      const cardW = 200;
+      const cardH = 180;
+      const gapW = 176;
+      const padX = 18;
+      const padY = 18;
+      const busY = padY + 52;
+
+      const totalW = padX * 2 + computedNodes.length * cardW + Math.max(0, computedNodes.length - 1) * gapW;
+      const totalH = padY * 2 + cardH;
+
+      const cardFill = isDark ? '#0f172a' : '#ffffff';
+      const defaultStroke = isDark ? '#334155' : '#cbd5e1';
+      const titleColor = isDark ? '#f8fafc' : '#0f172a';
+      const subColor = isDark ? '#94a3b8' : '#64748b';
+      const ikzColor = isDark ? '#60a5fa' : '#2563eb';
+      const busColor = isDark ? '#60a5fa' : '#2563eb';
+
+      let svgParts = [
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" style="display:block; font-family: var(--font-sans);">`
+      ];
+
+      computedNodes.forEach((node, idx) => {
+        const x = padX + idx * (cardW + gapW);
+        const cx = x + cardW / 2;
+
+        const strokeCol = node.isSource
+          ? busColor
+          : (!node.canCheckThermal ? defaultStroke : (node.allOk ? defaultStroke : '#ef4444'));
+        const strokeW = (node.isSource || (!node.allOk && node.canCheckThermal)) ? 2 : 1.3;
+
+        const roleText = node.isSource
+          ? `Источник (${node.voltageLabel})`
+          : (node.isOverridden
+              ? 'Справочный Iкз узла'
+              : (node.hasRelay
+                  ? (node.cappedByUpstream ? 'РЗ (огр. вышест.)' : 'Ячейка с РЗ')
+                  : 'Выкл. нагрузки (без РЗ)'));
+
+        const roleCol = (node.isOverridden || (!node.isSource && (!node.hasRelay || node.cappedByUpstream)))
+          ? '#f59e0b'
+          : subColor;
+
+        const ikz3Str = node.ikz3 !== null ? `${node.ikz3.toFixed(2)} кА` : '—';
+        const ikz2Str = node.ikz2 !== null ? `${node.ikz2.toFixed(2)} кА` : '—';
+        const zStr = node.zTotal !== null ? `${node.zTotal.toFixed(3)} Ом` : '—';
+        const tStr = node.tripTime !== null ? `${node.tripTime.toFixed(2)} с` : '—';
+
+        svgParts.push(`
+          <rect x="${x}" y="${padY}" width="${cardW}" height="${cardH}" rx="13" fill="${cardFill}" stroke="${strokeCol}" stroke-width="${strokeW}" />
+          <text x="${cx}" y="${padY + 23}" text-anchor="middle" font-size="14" font-weight="800" fill="${titleColor}">${escapeHtml(node.name)}</text>
+          <text x="${cx}" y="${padY + 39}" text-anchor="middle" font-size="11" font-weight="600" fill="${roleCol}">${escapeHtml(roleText)}</text>
+          <line x1="${x + 14}" y1="${busY}" x2="${x + cardW - 14}" y2="${busY}" stroke="${busColor}" stroke-width="4" stroke-linecap="round" />
+          <text x="${x + 16}" y="${padY + 76}" font-size="11" fill="${subColor}">Ток КЗ 3-фазный:</text>
+          <text x="${x + 16}" y="${padY + 95}" font-size="14.5" font-weight="800" font-family="var(--font-mono)" fill="${ikzColor}">I(3) = ${ikz3Str}</text>
+          <text x="${x + 16}" y="${padY + 116}" font-size="11" fill="${subColor}">Ток КЗ 2-фазный:</text>
+          <text x="${x + 16}" y="${padY + 134}" font-size="13.5" font-weight="700" font-family="var(--font-mono)" fill="${titleColor}">I(2) = ${ikz2Str}</text>
+          <text x="${x + 16}" y="${padY + 158}" font-size="10.5" font-family="var(--font-mono)" fill="${subColor}">ZΣ = ${zStr} • t = ${tStr}</text>
+        `);
+
+        if (idx < computedRows.length) {
+          const row = computedRows[idx];
+          const lineStartX = x + cardW;
+          const lineEndX = lineStartX + gapW;
+          const midX = (lineStartX + lineEndX) / 2;
+          const lineCol = !row.canCheckThermal ? defaultStroke : (row.allOk ? '#10b981' : '#ef4444');
+
+          const swCx = lineStartX + 16;
+          svgParts.push(`<line x1="${lineStartX}" y1="${busY}" x2="${swCx - 6}" y2="${busY}" stroke="${lineCol}" stroke-width="2.6" />`);
+
+          if (row.hasRelay) {
+            svgParts.push(`<rect x="${swCx - 6}" y="${busY - 6}" width="12" height="12" rx="1.5" fill="${cardFill}" stroke="${busColor}" stroke-width="2.2" />`);
+          } else {
+            svgParts.push(`<circle cx="${swCx}" cy="${busY}" r="6" fill="${cardFill}" stroke="#f59e0b" stroke-width="2.2" />`);
+          }
+
+          const lenStr = row.hasLength ? `L = ${row.length} м${row.parallel > 1 ? ` (${row.parallel}×)` : ''}` : 'L не задана';
+          const statusStr = !row.canCheckThermal
+            ? 'ОЖИДАНИЕ ВВОДА'
+            : (row.allOk ? 'ТЕРМ. СТОЙКОСТЬ: ОК' : 'ПРОВЕРИТЬ СЕЧЕНИЕ!');
+          const statusCol = !row.canCheckThermal ? subColor : lineCol;
+          const timeStr = row.tripTime !== null
+            ? `tэфф = ${row.tripTime.toFixed(2)} с${row.inherited ? ' (ВН)' : (row.cappedByUpstream ? ' (огр.)' : '')}`
+            : 'tэфф = —';
+
+          svgParts.push(`
+            <line x1="${swCx + 6}" y1="${busY}" x2="${lineEndX}" y2="${busY}" stroke="${lineCol}" stroke-width="2.6" />
+            <text x="${midX}" y="${busY - 24}" text-anchor="middle" font-size="12" font-weight="700" fill="${titleColor}">${escapeHtml(row.cableMark)} ${escapeHtml(row.cableFormat)}</text>
+            <text x="${midX}" y="${busY - 9}" text-anchor="middle" font-size="11" font-family="var(--font-mono)" fill="${subColor}">${lenStr}</text>
+            <text x="${midX}" y="${busY + 18}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${statusCol}">${statusStr}</text>
+            <text x="${midX}" y="${busY + 33}" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="${subColor}">${timeStr}</text>
+          `);
+        }
+      });
+
+      svgParts.push('</svg>');
+      container.innerHTML = svgParts.join('');
+    }
+
+    // =========================================================================
+    // ЭКСПОРТ В EXCEL (.xls)
+    // =========================================================================
+    function exportToExcel() {
+      if (computedRows.length === 0) {
+        showToast('Нет данных для экспорта в Excel');
+        return;
+      }
+
+      const srcDisplayName = (state.source.name || '').trim() || 'Питающий центр';
+      const srcIkzDisplay = state.source.ikz !== '' ? `${state.source.ikz} кА` : '—';
+      const srcTimeDisplay = state.source.tripTime !== '' ? `${state.source.tripTime} с` : '—';
+      const uDisplay = state.source.voltage !== '' ? `${state.source.voltage} кВ` : '10.5 кВ';
+
+      const rowsHtml = computedRows.map(r => {
+        const coreStatus = !r.canCheckThermal
+          ? 'Ожидание ввода'
+          : `${r.core.min.toFixed(1).replace('.', ',')} / ${r.core.fact} мм² (${r.core.ok ? 'ПРОХОДИТ' : 'НЕ ПРОХОДИТ'})`;
+
+        const scrStatus = !r.screen.hasScreen
+          ? 'Без экрана (БПИ)'
+          : (!r.canCheckThermal
+              ? 'Ожидание ввода'
+              : `${r.screen.min.toFixed(2).replace('.', ',')} / ${r.screen.fact} мм² (${r.screen.ok ? 'ПРОХОДИТ' : 'НЕ ПРОХОДИТ'})`);
+
+        const tInfo = r.tripTime === null
+          ? '—'
+          : (r.inherited
+              ? `${r.tripTime.toFixed(2)} (ВН, насл.)`
+              : (r.cappedByUpstream ? `${r.tripTime.toFixed(2)} (огр. вышест.)` : r.tripTime.toFixed(2)));
+
+        return `
+          <tr>
+            <td>${r.index}</td>
+            <td>${escapeHtml(r.fromName)} → ${escapeHtml(r.toName)}</td>
+            <td>${escapeHtml(r.cableSummary)}</td>
+            <td>${r.r0.toFixed(3).replace('.', ',')}</td>
+            <td>${r.x0.toFixed(3).replace('.', ',')}</td>
+            <td>${r.rSeg !== null ? r.rSeg.toFixed(4).replace('.', ',') : '—'}</td>
+            <td>${r.xSeg !== null ? r.xSeg.toFixed(4).replace('.', ',') : '—'}</td>
+            <td>${r.ikz3Start !== null ? r.ikz3Start.toFixed(2).replace('.', ',') : '—'}</td>
+            <td>${r.ikz2Start !== null ? r.ikz2Start.toFixed(2).replace('.', ',') : '—'}</td>
+            <td>${r.ikz3End !== null ? r.ikz3End.toFixed(2).replace('.', ',') : '—'}</td>
+            <td>${r.ikz2End !== null ? r.ikz2End.toFixed(2).replace('.', ',') : '—'}</td>
+            <td>${tInfo.replace('.', ',')}</td>
+            <td style="color:${!r.canCheckThermal ? '#475569' : (r.core.ok ? '#047857' : '#b91c1c')}; font-weight:bold;">
+              ${coreStatus}
+            </td>
+            <td style="color:${(!r.screen.hasScreen || !r.canCheckThermal) ? '#475569' : (r.screen.ok ? '#047857' : '#b91c1c')}; font-weight:bold;">
+              ${scrStatus}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const htmlDoc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8" /></head>
+        <body>
+          <h3>Расчет токов КЗ и проверка термической стойкости кабелей 6–10 кВ (ГОСТ Р 52736-2007)</h3>
+          <p><strong>Питающий центр:</strong> ${escapeHtml(srcDisplayName)}, Uср = ${uDisplay}, I(3)кз = ${srcIkzDisplay}, tоткл.ПС = ${srcTimeDisplay}</p>
+          <p><em>Примечание: проверка жилы и экрана (Sмин / Sфакт) выполнена исключительно по условию термической стойкости при токе КЗ, без учета длительно допустимой токовой нагрузки и потерь напряжения.</em></p>
+          <table border="1" cellspacing="0" cellpadding="5">
+            <thead>
+              <tr style="background:#e2e8f0; font-weight:bold;">
+                <th>№</th>
+                <th>Участок</th>
+                <th>Марка, сечение, длина</th>
+                <th>R0, Ом/км</th>
+                <th>X0, Ом/км</th>
+                <th>R уч., Ом</th>
+                <th>X уч., Ом</th>
+                <th>I(3) нач., кА</th>
+                <th>I(2) нач., кА</th>
+                <th>I(3) кон., кА</th>
+                <th>I(2) кон., кА</th>
+                <th>Расч. tэфф, с</th>
+                <th>Жила (Sмин / Sфакт, терм. КЗ)</th>
+                <th>Экран (Sмин / Sфакт, терм. КЗ)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([htmlDoc], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      downloadBlob(blob, `Raschet_KZ_${sanitizeFileName(srcDisplayName)}.xls`);
+      showToast('Файл Excel (.xls) успешно сформирован');
+    }
+
+    // =========================================================================
+    // ЭКСПОРТ В AUTOCAD (.dxf AC1009, WINDOWS-1251, ТОЛЬКО LINE И TEXT, ISOCPEUR)
+    // =========================================================================
+    function sanitizeDxfText(str) {
+      return String(str ?? '')
+        .replace(/×/g, 'x')
+        .replace(/•/g, '-')
+        .replace(/Σ/g, 'sum')
+        .replace(/²/g, '2')
+        .replace(/≈/g, '~')
+        .replace(/≥/g, '>=')
+        .replace(/≤/g, '<=')
+        .replace(/—/g, '-')
+        .replace(/–/g, '-')
+        .replace(/→/g, '->')
+        .replace(/✓/g, 'ОК')
+        .replace(/✕/g, 'НЕТ')
+        .replace(/[\r\n]+/g, ' ');
+    }
+
+    // Ручная таблица перекодировки кириллицы в байты Windows-1251 (CP1251) для AutoCAD AC1009
+    function encodeWindows1251(str) {
+      const bytes = [];
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i);
+        if (code < 0x80) {
+          bytes.push(code);
+        } else if (code >= 0x0410 && code <= 0x044F) {
+          // А-Я (0xC0..0xDF), а-я (0xE0..0xFF)
+          bytes.push(code - 0x0350);
+        } else if (code === 0x0401) {
+          // Ё
+          bytes.push(0xA8);
+        } else if (code === 0x0451) {
+          // ё
+          bytes.push(0xB8);
+        } else if (code === 0x2116) {
+          // №
+          bytes.push(0xB9);
+        } else if (code === 0x00B0) {
+          // °
+          bytes.push(0xB0);
+        } else {
+          bytes.push(0x3F);
+        }
+      }
+      return new Uint8Array(bytes);
+    }
+
+    function exportToDxf() {
+      if (computedNodes.length === 0) {
+        showToast('Нет данных для экспорта схемы');
+        return;
+      }
+
+      const dxf = [];
+      const addPair = (code, val) => {
+        dxf.push(String(code), String(val));
+      };
+
+      // 1. СЕКЦИЯ HEADER (AutoCAD R12 AC1009 + ANSI_1251)
+      addPair(0, 'SECTION');
+      addPair(2, 'HEADER');
+      addPair(9, '$ACADVER');
+      addPair(1, 'AC1009');
+      addPair(9, '$DWGCODEPAGE');
+      addPair(3, 'ANSI_1251');
+      addPair(9, '$TEXTSTYLE');
+      addPair(7, 'ISOCPEUR_ITALIC');
+      addPair(0, 'ENDSEC');
+
+      // 2. СЕКЦИЯ TABLES (LAYER и STYLE со шрифтом isocpeur.ttf, наклон 15 градусов)
+      addPair(0, 'SECTION');
+      addPair(2, 'TABLES');
+
+      const layers = [
+        { name: '0', color: 7 },
+        { name: 'SCHEMA_NODES', color: 8 },
+        { name: 'SCHEMA_BUS', color: 5 },
+        { name: 'SCHEMA_CABLES', color: 3 },
+        { name: 'SCHEMA_TEXT', color: 7 },
+        { name: 'SCHEMA_STATUS', color: 3 },
+        { name: 'SUMMARY_TABLE', color: 7 }
+      ];
+
+      addPair(0, 'TABLE');
+      addPair(2, 'LAYER');
+      addPair(70, layers.length);
+      layers.forEach(l => {
+        addPair(0, 'LAYER');
+        addPair(2, l.name);
+        addPair(70, 0);
+        addPair(62, l.color);
+        addPair(6, 'CONTINUOUS');
+      });
+      addPair(0, 'ENDTAB');
+
+      addPair(0, 'TABLE');
+      addPair(2, 'STYLE');
+      addPair(70, 2);
+
+      ['STANDARD', 'ISOCPEUR_ITALIC'].forEach(stName => {
+        addPair(0, 'STYLE');
+        addPair(2, stName);
+        addPair(70, 0);
+        addPair(40, '0.0');
+        addPair(41, '1.0');
+        addPair(50, '15.0');
+        addPair(71, 0);
+        addPair(42, '3.0');
+        addPair(3, 'isocpeur.ttf');
+        addPair(4, '');
+      });
+      addPair(0, 'ENDTAB');
+
+      addPair(0, 'ENDSEC');
+
+      // 3. СЕКЦИЯ ENTITIES (ТОЛЬКО примитивы LINE и TEXT)
+      addPair(0, 'SECTION');
+      addPair(2, 'ENTITIES');
+
+      const drawLine = (x1, y1, x2, y2, layer, color) => {
+        addPair(0, 'LINE');
+        addPair(8, layer);
+        addPair(62, color);
+        addPair(10, x1.toFixed(2));
+        addPair(20, y1.toFixed(2));
+        addPair(30, '0.0');
+        addPair(11, x2.toFixed(2));
+        addPair(21, y2.toFixed(2));
+        addPair(31, '0.0');
+      };
+
+      const drawRect = (x, y, w, h, layer, color, doubleBorder = false) => {
+        drawLine(x, y, x + w, y, layer, color);
+        drawLine(x + w, y, x + w, y + h, layer, color);
+        drawLine(x + w, y + h, x, y + h, layer, color);
+        drawLine(x, y + h, x, y, layer, color);
+        if (doubleBorder) {
+          const d = 0.55;
+          drawLine(x + d, y + d, x + w - d, y + d, layer, color);
+          drawLine(x + w - d, y + d, x + w - d, y + h - d, layer, color);
+          drawLine(x + w - d, y + h - d, x + d, y + h - d, layer, color);
+          drawLine(x + d, y + h - d, x + d, y + d, layer, color);
+        }
+      };
+
+      const drawText = (x, y, h, rawText, layer, color, align = 'left') => {
+        const cleanText = sanitizeDxfText(rawText);
+        addPair(0, 'TEXT');
+        addPair(8, layer);
+        addPair(62, color);
+        addPair(10, x.toFixed(2));
+        addPair(20, y.toFixed(2));
+        addPair(30, '0.0');
+        addPair(40, h.toFixed(2));
+        addPair(1, cleanText);
+        addPair(50, '0.0');
+        addPair(51, '15.0');
+        addPair(7, 'ISOCPEUR_ITALIC');
+        if (align === 'center') {
+          addPair(72, 1);
+          addPair(11, x.toFixed(2));
+          addPair(21, y.toFixed(2));
+          addPair(31, '0.0');
+        } else if (align === 'right') {
+          addPair(72, 2);
+          addPair(11, x.toFixed(2));
+          addPair(21, y.toFixed(2));
+          addPair(31, '0.0');
+        }
+      };
+
+      const uHeader = state.source.voltage !== '' ? `${state.source.voltage} кВ` : '10.5 кВ';
+      drawText(0, 74, 4.2, `ОДНОЛИНЕЙНАЯ СХЕМА РАСЧЕТА ТОКОВ КЗ (${uHeader}) - by airatsaid`, 'SCHEMA_TEXT', 7, 'left');
+      drawText(0, 68, 2.3, 'Критерий проверки сечений (Sмин / Sфакт): исключительно термическая стойкость при токе КЗ (ГОСТ Р 52736-2007), без учета токовой нагрузки', 'SCHEMA_TEXT', 8, 'left');
+
+      // Карточки подстанций (повторяют однолинейную схему из интерфейса)
+      const cardW = 58;
+      const cardH = 58;
+      const gapW = 58;
+      const cardBottomY = 0;
+      const busY = cardBottomY + 41;
+
+      computedNodes.forEach((node, idx) => {
+        const x = idx * (cardW + gapW);
+        const cx = x + cardW / 2;
+
+        const cardColor = node.isSource
+          ? 5
+          : (!node.canCheckThermal ? 8 : (node.allOk ? 8 : 1));
+        const isHighlighted = node.isSource || (!node.allOk && node.canCheckThermal);
+        drawRect(x, cardBottomY, cardW, cardH, 'SCHEMA_NODES', cardColor, isHighlighted);
+
+        // Название узла и роль
+        drawText(cx, cardBottomY + 51.2, 3.3, node.name, 'SCHEMA_TEXT', 7, 'center');
+
+        const roleLabel = node.isSource
+          ? `Источник (${node.voltageLabel})`
+          : (node.isOverridden
+              ? 'Справочный Iкз узла'
+              : (node.hasRelay
+                  ? (node.cappedByUpstream ? 'РЗ (огр. вышест.)' : 'Ячейка с РЗ')
+                  : 'Выкл. нагрузки (без РЗ)'));
+        const roleColor = (node.isOverridden || (!node.isSource && (!node.hasRelay || node.cappedByUpstream))) ? 2 : 8;
+        drawText(cx, cardBottomY + 46.2, 2.1, roleLabel, 'SCHEMA_TEXT', roleColor, 'center');
+
+        // Утолщенная тройной линией шина 6-10 кВ внутри карточки
+        drawLine(x + 5, busY - 0.35, x + cardW - 5, busY - 0.35, 'SCHEMA_BUS', 5);
+        drawLine(x + 5, busY, x + cardW - 5, busY, 'SCHEMA_BUS', 5);
+        drawLine(x + 5, busY + 0.35, x + cardW - 5, busY + 0.35, 'SCHEMA_BUS', 5);
+
+        // Показатели токов КЗ и сопротивления внутри карточки
+        const leftPad = x + 4.5;
+        const ikz3Dxf = node.ikz3 !== null ? `${node.ikz3.toFixed(2)} кА` : '-';
+        const ikz2Dxf = node.ikz2 !== null ? `${node.ikz2.toFixed(2)} кА` : '-';
+        const zDxf = node.zTotal !== null ? `${node.zTotal.toFixed(3)} Ом` : '-';
+        const tDxf = node.tripTime !== null ? `${node.tripTime.toFixed(2)} с` : '-';
+
+        drawText(leftPad, cardBottomY + 33.5, 2.0, 'Ток КЗ 3-фазный:', 'SCHEMA_TEXT', 8, 'left');
+        drawText(leftPad, cardBottomY + 28.2, 3.1, `I(3) = ${ikz3Dxf}`, 'SCHEMA_TEXT', 5, 'left');
+
+        drawText(leftPad, cardBottomY + 21.0, 2.0, 'Ток КЗ 2-фазный:', 'SCHEMA_TEXT', 8, 'left');
+        drawText(leftPad, cardBottomY + 16.0, 2.8, `I(2) = ${ikz2Dxf}`, 'SCHEMA_TEXT', 7, 'left');
+
+        drawText(leftPad, cardBottomY + 8.0, 1.9, `Zsum = ${zDxf} - t = ${tDxf}`, 'SCHEMA_TEXT', 8, 'left');
+
+        // Кабельная линия и аппарат до следующего узла (только LINE и TEXT)
+        if (idx < computedRows.length) {
+          const row = computedRows[idx];
+          const lineStartX = x + cardW;
+          const lineEndX = lineStartX + gapW;
+          const midX = (lineStartX + lineEndX) / 2;
+          const lineColor = !row.canCheckThermal ? 8 : (row.allOk ? 3 : 1);
+
+          const swCenterX = lineStartX + 5.5;
+          const swHalf = 2.0;
+
+          drawLine(lineStartX, busY, swCenterX - swHalf, busY, 'SCHEMA_CABLES', lineColor);
+
+          if (row.hasRelay) {
+            // Квадрат из 4 отрезков LINE — выключатель с РЗ
+            drawRect(swCenterX - swHalf, busY - swHalf, swHalf * 2, swHalf * 2, 'SCHEMA_CABLES', 5, false);
+          } else {
+            // Ромб/восьмиугольник из отрезков LINE — выключатель нагрузки (без РЗ)
+            drawLine(swCenterX - swHalf, busY, swCenterX, busY + swHalf, 'SCHEMA_CABLES', 2);
+            drawLine(swCenterX, busY + swHalf, swCenterX + swHalf, busY, 'SCHEMA_CABLES', 2);
+            drawLine(swCenterX + swHalf, busY, swCenterX, busY - swHalf, 'SCHEMA_CABLES', 2);
+            drawLine(swCenterX, busY - swHalf, swCenterX - swHalf, busY, 'SCHEMA_CABLES', 2);
+          }
+
+          drawLine(swCenterX + swHalf, busY, lineEndX, busY, 'SCHEMA_CABLES', lineColor);
+
+          const cableTitle = `${row.cableMark} ${row.cableFormat}`;
+          const lenTitle = row.hasLength ? `L = ${row.length} м${row.parallel > 1 ? ' (' + row.parallel + 'x)' : ''}` : 'L не задана';
+          drawText(midX, busY + 7.2, 2.4, cableTitle, 'SCHEMA_TEXT', 7, 'center');
+          drawText(midX, busY + 2.8, 2.1, lenTitle, 'SCHEMA_TEXT', 8, 'center');
+
+          const statusTxt = !row.canCheckThermal ? 'ОЖИДАНИЕ ВВОДА' : (row.allOk ? 'ТЕРМ. СТОЙКОСТЬ: ОК' : 'ПРОВЕРИТЬ СЕЧЕНИЕ!');
+          const timeSuffix = row.inherited ? ' (ВН)' : (row.cappedByUpstream ? ' (огр.)' : '');
+          const tEffTxt = row.tripTime !== null ? `tэфф = ${row.tripTime.toFixed(2)} с${timeSuffix}` : 'tэфф = -';
+          drawText(midX, busY - 4.8, 2.1, statusTxt, 'SCHEMA_STATUS', lineColor, 'center');
+          drawText(midX, busY - 9.2, 2.0, tEffTxt, 'SCHEMA_TEXT', 8, 'center');
+        }
+      });
+
+      // Сводная таблица под схемой (исключительно LINE и TEXT)
+      if (computedRows.length > 0) {
+        const tblTopY = -16;
+        const headerH = 10;
+        const rowH = 8.5;
+        const colWidths = [12, 46, 62, 30, 32, 32, 28, 56, 56];
+        const headers = [
+          '№',
+          'Участок',
+          'Кабель (марка, сечение, L)',
+          'R / X, Ом',
+          'I(3)/I(2) нач., кА',
+          'I(3)/I(2) кон., кА',
+          'tэфф, с',
+          'Жила (Sмин/Sфакт, терм. КЗ)',
+          'Экран (Sмин/Sфакт, терм. КЗ)'
+        ];
+
+        const totalTblW = colWidths.reduce((a, b) => a + b, 0);
+        const totalTblH = headerH + computedRows.length * rowH;
+
+        drawText(0, tblTopY + 3.0, 3.0, 'СВОДНАЯ ВЕДОМОСТЬ РАСЧЕТА ТОКОВ КЗ И ПРОВЕРКИ ТЕРМИЧЕСКОЙ СТОЙКОСТИ КАБЕЛЕЙ', 'SUMMARY_TABLE', 7, 'left');
+
+        drawLine(0, tblTopY, totalTblW, tblTopY, 'SUMMARY_TABLE', 7);
+        drawLine(0, tblTopY - headerH, totalTblW, tblTopY - headerH, 'SUMMARY_TABLE', 7);
+
+        let curX = 0;
+        headers.forEach((hText, cIdx) => {
+          const w = colWidths[cIdx];
+          drawLine(curX, tblTopY, curX, tblTopY - totalTblH, 'SUMMARY_TABLE', 7);
+          drawText(curX + w / 2, tblTopY - headerH / 2 - 1.1, 2.1, hText, 'SUMMARY_TABLE', 7, 'center');
+          curX += w;
+        });
+        drawLine(totalTblW, tblTopY, totalTblW, tblTopY - totalTblH, 'SUMMARY_TABLE', 7);
+
+        computedRows.forEach((r, rIdx) => {
+          const yTop = tblTopY - headerH - rIdx * rowH;
+          const yBot = yTop - rowH;
+          const yText = yTop - rowH / 2 - 1.0;
+
+          drawLine(0, yBot, totalTblW, yBot, 'SUMMARY_TABLE', 8);
+
+          const coreTxt = !r.canCheckThermal
+            ? 'Ожидание ввода'
+            : `${r.core.min.toFixed(1)}/${r.core.fact} мм2 (${r.core.ok ? 'ОК' : 'НЕТ'})`;
+          const scrTxt = !r.screen.hasScreen
+            ? 'Без экрана (БПИ)'
+            : (!r.canCheckThermal
+                ? 'Ожидание ввода'
+                : `${r.screen.min.toFixed(1)}/${r.screen.fact} мм2 (${r.screen.ok ? 'ОК' : 'НЕТ'})`);
+
+          const cells = [
+            { txt: String(r.index), align: 'center', col: 7 },
+            { txt: `${r.fromName} -> ${r.toName}`, align: 'left', col: 7 },
+            { txt: `${r.cableMark} ${r.cableFormat} (${r.hasLength ? r.length + ' м' : 'L=?'})`, align: 'left', col: 7 },
+            { txt: (r.rSeg !== null && r.xSeg !== null) ? `${r.rSeg.toFixed(3)} / ${r.xSeg.toFixed(3)}` : '-', align: 'center', col: 7 },
+            { txt: (r.ikz3Start !== null && r.ikz2Start !== null) ? `${r.ikz3Start.toFixed(2)} / ${r.ikz2Start.toFixed(2)}` : '-', align: 'center', col: 7 },
+            { txt: (r.ikz3End !== null && r.ikz2End !== null) ? `${r.ikz3End.toFixed(2)} / ${r.ikz2End.toFixed(2)}` : '-', align: 'center', col: 5 },
+            { txt: r.tripTime !== null ? `${r.tripTime.toFixed(2)} с` : '-', align: 'center', col: 7 },
+            { txt: coreTxt, align: 'center', col: !r.canCheckThermal ? 8 : (r.core.ok ? 3 : 1) },
+            { txt: scrTxt, align: 'center', col: (!r.screen.hasScreen || !r.canCheckThermal) ? 8 : (r.screen.ok ? 3 : 1) }
+          ];
+
+          let cx = 0;
+          cells.forEach((cell, cIdx) => {
+            const w = colWidths[cIdx];
+            const tx = cell.align === 'center' ? cx + w / 2 : cx + 2.2;
+            drawText(tx, yText, 2.0, cell.txt, 'SUMMARY_TABLE', cell.col, cell.align);
+            cx += w;
+          });
+        });
+      }
+
+      addPair(0, 'ENDSEC');
+      addPair(0, 'EOF');
+
+      const dxfBytes = encodeWindows1251(dxf.join('\r\n') + '\r\n');
+      const blob = new Blob([dxfBytes], { type: 'application/dxf' });
+      downloadBlob(blob, `Shema_KZ_${sanitizeFileName(state.source.name)}_v2.3.dxf`);
+      showToast('Чертеж AutoCAD (.dxf AC1009, ISOCPEUR курсив 15°) скачан');
+    }
+
+    // =========================================================================
+    // БУФЕР ОБМЕНА, СОХРАНЕНИЕ / ЗАГРУЗКА JSON И СБРОС
+    // =========================================================================
+    function copyTableToClipboard() {
+      if (computedRows.length === 0) {
+        showToast('Нет данных для копирования');
+        return;
+      }
+
+      const header = [
+        'Участок',
+        'Кабель',
+        'R уч., Ом',
+        'X уч., Ом',
+        'I(3)/I(2) нач., кА',
+        'I(3)/I(2) кон., кА',
+        'tэфф, с',
+        'Проверка жилы по терм. стойкости КЗ (Sмин/Sфакт)',
+        'Проверка экрана по терм. стойкости КЗ (Sмин/Sфакт)'
+      ].join('\t');
+
+      const lines = [header];
+      computedRows.forEach(r => {
+        const coreTxt = !r.canCheckThermal
+          ? 'Ожидание ввода'
+          : `${r.core.min.toFixed(1)}/${r.core.fact} мм2 (${r.core.ok ? 'ПРОХОДИТ' : 'НЕ ПРОХОДИТ'})`;
+        const scrTxt = !r.screen.hasScreen
+          ? 'Без экрана (БПИ)'
+          : (!r.canCheckThermal
+              ? 'Ожидание ввода'
+              : `${r.screen.min.toFixed(2)}/${r.screen.fact} мм2 (${r.screen.ok ? 'ПРОХОДИТ' : 'НЕ ПРОХОДИТ'})`);
+        const tSuffix = r.inherited ? ' (ВН)' : (r.cappedByUpstream ? ' (огр. вышест.)' : '');
+
+        lines.push([
+          `${r.fromName} -> ${r.toName}`,
+          r.cableSummary,
+          r.rSeg !== null ? r.rSeg.toFixed(4).replace('.', ',') : '-',
+          r.xSeg !== null ? r.xSeg.toFixed(4).replace('.', ',') : '-',
+          (r.ikz3Start !== null && r.ikz2Start !== null) ? `${r.ikz3Start.toFixed(2)} / ${r.ikz2Start.toFixed(2)}` : '-',
+          (r.ikz3End !== null && r.ikz2End !== null) ? `${r.ikz3End.toFixed(2)} / ${r.ikz2End.toFixed(2)}` : '-',
+          r.tripTime !== null ? `${r.tripTime.toFixed(2)}${tSuffix}` : '-',
+          coreTxt,
+          scrTxt
+        ].join('\t'));
+      });
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Сводная таблица скопирована в буфер обмена');
+      } catch (e) {
+        showToast('Не удалось скопировать таблицу');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function saveProjectJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+      downloadBlob(blob, `Proekt_KZ_${sanitizeFileName(state.source.name)}_v2.3.json`);
+      showToast('Файл проекта (.json) сохранен');
+    }
+
+    function loadProjectJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.source && Array.isArray(parsed.segments)) {
+            const baseState = createInitialState();
+            state = {
+              theme: parsed.theme || state.theme,
+              source: { ...baseState.source, ...parsed.source },
+              gost: { ...DEFAULT_GOST, ...(parsed.gost || {}) },
+              segments: parsed.segments.map(s => ({
+                ...createSegmentObj(),
+                ...s
+              }))
+            };
+            applyTheme(state.theme);
+            syncSourceAndGostInputs();
+            renderAllSegmentCards();
+            recalculateAll();
+            showToast('Проект успешно загружен');
+          } else {
+            showToast('Некорректный формат файла проекта');
+          }
+        } catch (err) {
+          showToast('Ошибка при чтении JSON-файла');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetToDefault() {
+      const currentTheme = state.theme;
+      state = createInitialState();
+      state.theme = currentTheme;
+      applyTheme(state.theme);
+      syncSourceAndGostInputs();
+      renderAllSegmentCards();
+      recalculateAll();
+      showToast('Форма очищена для ручного ввода');
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function sanitizeFileName(name) {
+      return (name || 'Proekt').replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
